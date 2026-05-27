@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapeo de Carpetas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#ffffff;--bg2:#f7f7f6;--bg3:#f0efed;
+    --text:#1a1a1a;--text2:#555;--text3:#999;
+    --border:#e0ddd8;--border2:#c8c4bc;
+    --blue:#2563eb;--blue-bg:#eff6ff;--blue-text:#1d4ed8;
+    --green-bg:#f0fdf4;--green-text:#15803d;
+    --red-bg:#fef2f2;--red-text:#b91c1c;
+    --amber-bg:#fffbeb;--amber-text:#b45309;
+    --radius:8px;--radius-lg:12px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+      --text:#f5f5f5;--text2:#aaa;--text3:#666;
+      --border:#3a3a3c;--border2:#555;
+      --blue:#60a5fa;--blue-bg:#1e3a5f;--blue-text:#93c5fd;
+      --green-bg:#14532d;--green-text:#86efac;
+      --red-bg:#7f1d1d;--red-text:#fca5a5;
+      --amber-bg:#78350f;--amber-text:#fcd34d;
+    }
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh}
+  h1,h2,h3{font-weight:500}
+
+  /* Layout */
+  .wrapper{display:flex;flex-direction:column;height:100vh;max-width:1400px;margin:0 auto}
+  .topbar{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+  .topbar-logo{font-size:16px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+  .topbar-logo i{color:var(--blue);font-size:20px}
+  .topbar-space{flex:1}
+  .body{display:flex;flex:1;overflow:hidden}
+
+  /* Sidebar */
+  .sidebar{width:230px;flex-shrink:0;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+  .sidebar-head{padding:12px 14px 6px;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.07em;text-transform:uppercase}
+  .sidebar-scroll{flex:1;overflow-y:auto;padding:0 6px 12px}
+  .tree-item{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text2);transition:background .1s;user-select:none;line-height:1.3}
+  .tree-item:hover{background:var(--bg2)}
+  .tree-item.active{background:var(--blue-bg);color:var(--blue-text);font-weight:500}
+  .tree-item i{font-size:15px;flex-shrink:0}
+  .tree-l1>i{color:#2563eb}
+  .tree-l2>i{color:#059669}
+  .tree-l3>i{color:#d97706}
+  .tree-l2{padding-left:22px}
+  .tree-l3{padding-left:38px}
+  .tree-count{margin-left:auto;font-size:10px;background:var(--bg3);color:var(--text3);border-radius:10px;padding:1px 6px}
+  .tree-item.active .tree-count{background:rgba(37,99,235,.15);color:var(--blue-text)}
+  .sidebar-add-folder{margin:8px;padding:7px 10px;border-radius:var(--radius);border:1px dashed var(--border2);background:none;color:var(--text3);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;width:calc(100% - 16px);transition:all .15s}
+  .sidebar-add-folder:hover{background:var(--bg2);color:var(--text2);border-color:var(--border2)}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg3)}
+  .main-toolbar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+  .main-title{font-size:15px;font-weight:500}
+  .breadcrumb{font-size:12px;color:var(--text3);margin-top:1px}
+  .spacer{flex:1}
+  .stats-row{display:flex;gap:0;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+  .stat{flex:1;padding:8px 14px;text-align:center;border-right:1px solid var(--border)}
+  .stat:last-child{border-right:none}
+  .stat-n{font-size:17px;font-weight:500}
+  .stat-l{font-size:10px;color:var(--text3);margin-top:1px}
+  .content-scroll{flex:1;overflow-y:auto}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{position:sticky;top:0;z-index:2;background:var(--bg2);font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:8px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+  tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:var(--bg2)}
+  .friendly{font-weight:500;font-size:13px}
+  .official{font-size:11px;color:var(--text3);margin-top:2px;display:flex;align-items:center;gap:3px}
+  .ext{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;letter-spacing:.04em}
+  .ext-pdf{background:var(--red-bg);color:var(--red-text)}
+  .ext-xlsx{background:var(--green-bg);color:var(--green-text)}
+  .ext-docx{background:var(--blue-bg);color:var(--blue-text)}
+  .ext-pptx{background:var(--amber-bg);color:var(--amber-text)}
+  .ext-other{background:var(--bg2);color:var(--text2)}
+  .path-cell{font-size:11px;color:var(--text3);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .notes-cell{font-size:11px;color:var(--text3);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .date-cell{font-size:12px;color:var(--text2);white-space:nowrap}
+  .size-cell{font-size:12px;color:var(--text3)}
+  .action-btn{background:none;border:none;cursor:pointer;color:var(--text3);padding:3px 5px;border-radius:5px;font-size:14px;transition:all .1s}
+  .action-btn:hover{background:var(--bg3);color:var(--text)}
+  .action-btn.del:hover{color:var(--red-text);background:var(--red-bg)}
+  .empty{padding:60px 20px;text-align:center;color:var(--text3)}
+  .empty i{font-size:36px;display:block;margin:0 auto 10px}
+
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--bg);color:var(--text);transition:background .1s;white-space:nowrap}
+  .btn:hover{background:var(--bg2)}
+  .btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn-primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+  input[type=search],input[type=text],input[type=date],select,textarea{padding:7px 10px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg);color:var(--text);font-size:13px;font-family:inherit;transition:border .1s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  select:disabled{opacity:.4;cursor:not-allowed}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+  .modal{background:var(--bg);border-radius:var(--radius-lg);border:1px solid var(--border);padding:22px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .modal-header h2{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .modal-header h2 i{color:var(--blue)}
+  .form-group{margin-bottom:13px}
+  label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:5px}
+  label .req{color:#ef4444;margin-left:2px}
+  .path-prev{font-size:11px;padding:6px 10px;background:var(--bg2);border-radius:6px;margin-top:6px;color:var(--text3);font-family:monospace;display:none}
+  .chip-row{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--border2);color:var(--text2);cursor:pointer;background:var(--bg);transition:all .1s;font-weight:500}
+  .chip:hover{background:var(--bg2)}
+  .chip.on{background:var(--blue-bg);color:var(--blue-text);border-color:var(--blue)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+
+  /* Add folder modal */
+  #folder-modal .modal{max-width:360px}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;right:24px;background:#1a1a1a;color:#fff;padding:10px 16px;border-radius:var(--radius);font-size:13px;z-index:999;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  @media(max-width:640px){
+    .sidebar{display:none}
+    .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-logo"><i class="ti ti-folders"></i> Mapeo de Carpetas</div>
+    <div class="topbar-space"></div>
+    <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i> Exportar CSV</button>
+    <button class="btn btn-primary" onclick="openDocModal()"><i class="ti ti-plus"></i> Añadir documento</button>
+  </div>
+
+  <div class="body">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-head">Estructura</div>
+      <div class="sidebar-scroll" id="tree"></div>
+      <button class="sidebar-add-folder" onclick="openFolderModal()"><i class="ti ti-folder-plus"></i> Nueva carpeta</button>
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+      <div class="main-toolbar">
+        <div>
+          <div class="main-title" id="tb-title">Todos los documentos</div>
+          <div class="breadcrumb" id="tb-bread"></div>
+        </div>
+        <div class="spacer"></div>
+        <input type="search" id="search" placeholder="Buscar documento..." style="width:200px" oninput="render()">
+      </div>
+      <div class="stats-row" id="stats-row"></div>
+      <div class="content-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32%">Documento</th>
+              <th style="width:9%">Tipo</th>
+              <th style="width:18%">Ubicación</th>
+              <th style="width:11%">Fecha</th>
+              <th style="width:9%">Tamaño</th>
+              <th>Notas</th>
+              <th style="width:60px"></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Documento modal -->
+<div class="modal-overlay" id="doc-modal" style="display:none" onclick="if(event.target===this)closeDocModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h2><i class="ti ti-file-plus"></i> <span id="modal-title-text">Añadir documento</span></h2>
+      <button class="btn" onclick="closeDocModal()" style="padding:5px 8px"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-group">
+      <label>Carpeta raíz <span class="req">*</span></label>
+      <select id="sel1" onchange="updateSel2()" style="width:100%"><option value="">— Elige carpeta —</option></select>
+    </div>
+    <div class="form-group">
+      <label>Subcarpeta</label>
+      <select id="sel2" onchange="updateSel3()" disabled style="width:100%"><option value="">— Elige subcarpeta —</option></select>
+    </div>
+    <div class="form-group">
+      <label>Sub-subcarpeta</label>
+      <select id="sel3" onchange="updatePath()" disabled style="width:100%"><option value="">— Ninguna —</option></select>
+    </div>
+    <div class="path-prev" id="path-prev"></div>
+    <div class="form-group" style="margin-top:14px">
+      <label>Nombre oficial del archivo <span class="req">*</span></label>
+      <input type="text" id="f-oficial" style="width:100%" placeholder="Ej: Contrato_Marco_2024_v3.pdf" oninput="guessExt()">
+    </div>
+    <div class="form-group">
+      <label>Nombre amigable <span class="req">*</span></label>
+      <input type="text" id="f-amigable" style="width:100%" placeholder="Ej: Contrato Marco — Cliente ABC">
+    </div>
+    <div class="form-group">
+      <label>Tipo de archivo</label>
+      <div class="chip-row" id="ext-chips">
+        <span class="chip" data-ext="PDF" onclick="pickExt(this)">PDF</span>
+        <span class="chip" data-ext="XLSX" onclick="pickExt(this)">XLSX</span>
+        <span class="chip" data-ext="DOCX" onclick="pickExt(this)">DOCX</span>
+        <span class="chip" data-ext="PPTX" onclick="pickExt(this)">PPTX</span>
+        <span class="chip" data-ext="JPG" onclick="pickExt(this)">JPG</span>
+        <span class="chip" data-ext="Otro" onclick="pickExt(this)">Otro</span>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="f-fecha" style="width:100%">
+      </div>
+      <div class="form-group">
+        <label>Tamaño</label>
+        <input type="text" id="f-size" style="width:100%" placeholder="245 KB">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notas</label>
+      <textarea id="f-notas" style="width:100%" rows="2" placeholder="Estado, observaciones..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeDocModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveDoc()"><i class="ti ti-check"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Carpeta modal -->
+<div id="folder-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeFolderModal()">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header">
+      <h2><i class="ti ti-folder-plus"></i> Nueva carpeta</h2>
+      <button class="btn" onclick="closeFolderModal()" style="padding:5px 8px"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-group">
+      <label>Nombre de la carpeta <span class="req">*</span></label>
+      <input type="text" id="fn-name" style="width:100%" placeholder="Ej: Marketing">
+    </div>
+    <div class="form-group">
+      <label>¿Dentro de qué carpeta? (dejar vacío = carpeta raíz)</label>
+      <select id="fn-parent" style="width:100%"><option value="">— Raíz —</option></select>
+    </div>
+    <div class="form-group" id="fn-sub-group" style="display:none">
+      <label>¿Dentro de qué subcarpeta?</label>
+      <select id="fn-sub" style="width:100%"><option value="">— Ninguna (subcarpeta nueva) —</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeFolderModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveFolder()"><i class="ti ti-check"></i> Crear</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let folderTree = {
+  "Proyecto Alfa": {
+    "01 — Contratos": ["Modificados","Originales"],
+    "02 — Informes": ["Finales","Borradores"],
+    "03 — Actas": []
+  },
+  "RRHH": {
+    "Empleados": ["Contratos","Expedientes"],
+    "Nóminas": ["2023","2024"],
+    "Selección": []
+  },
+  "Finanzas": {
+    "Facturas Emitidas": ["2023","2024"],
+    "Facturas Recibidas": ["2023","2024"],
+    "Presupuestos": []
+  },
+  "Legal": {
+    "Contratos Proveedores": [],
+    "Propiedad Intelectual": [],
+    "Compliance": ["Políticas","Auditorías"]
+  }
+};
+
+let docs = [
+  {id:1,n1:"Proyecto Alfa",n2:"01 — Contratos",n3:"Originales",oficial:"Contrato_Marco_2024_v3.pdf",amigable:"Contrato Marco 2024",ext:"PDF",fecha:"2024-01-15",size:"245 KB",notas:"Versión final firmada"},
+  {id:2,n1:"Proyecto Alfa",n2:"01 — Contratos",n3:"Originales",oficial:"Anexo_I_Condiciones.pdf",amigable:"Condiciones Económicas Anexo I",ext:"PDF",fecha:"2024-01-20",size:"87 KB",notas:"Revisado por legal"},
+  {id:3,n1:"Proyecto Alfa",n2:"01 — Contratos",n3:"Modificados",oficial:"Modificado_001_Feb2024.pdf",amigable:"Modificación nº1 — Febrero",ext:"PDF",fecha:"2024-02-05",size:"132 KB",notas:""},
+  {id:4,n1:"Proyecto Alfa",n2:"02 — Informes",n3:"Finales",oficial:"Informe_Avance_Q1_2024.xlsx",amigable:"Informe avance Trimestre 1",ext:"XLSX",fecha:"2024-03-31",size:"1.2 MB",notas:"Enviado a dirección"},
+  {id:5,n1:"Proyecto Alfa",n2:"02 — Informes",n3:"",oficial:"Presentacion_Kickoff.pptx",amigable:"Presentación inicio de proyecto",ext:"PPTX",fecha:"2024-01-10",size:"3.4 MB",notas:"Presentada el 12 enero"},
+  {id:6,n1:"RRHH",n2:"Empleados",n3:"Contratos",oficial:"Contrato_Juan_Garcia.pdf",amigable:"Contrato Juan García",ext:"PDF",fecha:"2022-03-15",size:"210 KB",notas:""},
+  {id:7,n1:"RRHH",n2:"Empleados",n3:"Contratos",oficial:"Contrato_Maria_Lopez.pdf",amigable:"Contrato María López",ext:"PDF",fecha:"2023-07-01",size:"198 KB",notas:""},
+  {id:8,n1:"RRHH",n2:"Nóminas",n3:"2024",oficial:"Nominas_Enero_2024.pdf",amigable:"Nóminas enero 2024",ext:"PDF",fecha:"2024-01-31",size:"2.1 MB",notas:""},
+  {id:9,n1:"RRHH",n2:"Nóminas",n3:"2024",oficial:"Nominas_Febrero_2024.pdf",amigable:"Nóminas febrero 2024",ext:"PDF",fecha:"2024-02-29",size:"2.1 MB",notas:""},
+  {id:10,n1:"Finanzas",n2:"Facturas Emitidas",n3:"2024",oficial:"FAC-2024-001.pdf",amigable:"Factura 001 — Cliente ABC",ext:"PDF",fecha:"2024-01-05",size:"45 KB",notas:"Cobrada"},
+  {id:11,n1:"Finanzas",n2:"Facturas Emitidas",n3:"2024",oficial:"FAC-2024-002.pdf",amigable:"Factura 002 — Cliente XYZ",ext:"PDF",fecha:"2024-01-12",size:"48 KB",notas:"Pendiente cobro"},
+  {id:12,n1:"Finanzas",n2:"Facturas Recibidas",n3:"2024",oficial:"PROV-2024-0045.pdf",amigable:"Factura proveedor logística",ext:"PDF",fecha:"2024-01-08",size:"62 KB",notas:"Pagada 30/01"},
+];
+
+let nextId = 13;
+let fN1="", fN2="", fN3="";
+let editId = null;
+let selExt = "";
+
+// ── Persist ────────────────────────────────────────────
+function save(){
+  try{localStorage.setItem("mapeo_docs",JSON.stringify(docs));localStorage.setItem("mapeo_tree",JSON.stringify(folderTree));}catch(e){}
+}
+function load(){
+  try{
+    const d=localStorage.getItem("mapeo_docs");if(d)docs=JSON.parse(d);
+    const t=localStorage.getItem("mapeo_tree");if(t)folderTree=JSON.parse(t);
+    nextId=docs.reduce((m,d)=>Math.max(m,d.id),0)+1;
+  }catch(e){}
+}
+
+// ── Tree ───────────────────────────────────────────────
+function buildTree(){
+  const t=document.getElementById("tree");
+  t.innerHTML="";
+  const mk=(cls,icon,label,count,onClick,active)=>{
+    const d=document.createElement("div");
+    d.className="tree-item "+cls+(active?" active":"");
+    d.innerHTML=`<i class="ti ti-${icon}"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label}</span><span class="tree-count">${count}</span>`;
+    d.onclick=onClick;
+    t.appendChild(d);
+  };
+  mk("tree-l1","layout-grid","Todos",docs.length,()=>{fN1="";fN2="";fN3="";render()},!fN1);
+  for(const n1 in folderTree){
+    const c1=docs.filter(d=>d.n1===n1).length;
+    mk("tree-l1","folder",n1,c1,()=>{fN1=n1;fN2="";fN3="";render()},fN1===n1&&!fN2);
+    for(const n2 in folderTree[n1]){
+      const c2=docs.filter(d=>d.n1===n1&&d.n2===n2).length;
+      mk("tree-l2","folder-open",n2,c2,(e)=>{e.stopPropagation();fN1=n1;fN2=n2;fN3="";render()},fN1===n1&&fN2===n2&&!fN3);
+      (folderTree[n1][n2]||[]).forEach(n3=>{
+        const c3=docs.filter(d=>d.n1===n1&&d.n2===n2&&d.n3===n3).length;
+        mk("tree-l3","corner-down-right",n3,c3,(e)=>{e.stopPropagation();fN1=n1;fN2=n2;fN3=n3;render()},fN1===n1&&fN2===n2&&fN3===n3);
+      });
+    }
+  }
+}
+
+// ── Table ──────────────────────────────────────────────
+function extCls(e){return{"PDF":"ext-pdf","XLSX":"ext-xlsx","DOCX":"ext-docx","PPTX":"ext-pptx"}[e]||"ext-other";}
+function fmtDate(d){if(!d)return"";const p=d.split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d;}
+
+function render(){
+  buildTree();
+  const q=(document.getElementById("search").value||"").toLowerCase();
+  const filtered=docs.filter(d=>{
+    if(fN1&&d.n1!==fN1)return false;
+    if(fN2&&d.n2!==fN2)return false;
+    if(fN3&&d.n3!==fN3)return false;
+    if(q&&!(d.amigable+d.oficial+d.notas+d.n1+d.n2+d.n3).toLowerCase().includes(q))return false;
+    return true;
+  });
+  const tb=document.getElementById("tbody");
+  tb.innerHTML="";
+  if(!filtered.length){
+    tb.innerHTML=`<tr><td colspan="7"><div class="empty"><i class="ti ti-file-off"></i>No hay documentos en esta ubicación</div></td></tr>`;
+  } else {
+    filtered.forEach(d=>{
+      const path=[d.n1,d.n2,d.n3].filter(Boolean).join(" / ");
+      const tr=document.createElement("tr");
+      tr.innerHTML=`
+        <td>
+          <div class="friendly">${esc(d.amigable)}</div>
+          <div class="official"><i class="ti ti-file" style="font-size:11px"></i>${esc(d.oficial)}</div>
+        </td>
+        <td><span class="ext ${extCls(d.ext)}">${esc(d.ext)||"—"}</span></td>
+        <td class="path-cell" title="${esc(path)}">${esc(path)}</td>
+        <td class="date-cell">${fmtDate(d.fecha)}</td>
+        <td class="size-cell">${esc(d.size)||"—"}</td>
+        <td class="notes-cell" title="${esc(d.notas)}">${esc(d.notas)||"—"}</td>
+        <td style="white-space:nowrap">
+          <button class="action-btn" title="Editar" onclick="editDoc(${d.id})"><i class="ti ti-edit"></i></button>
+          <button class="action-btn del" title="Eliminar" onclick="delDoc(${d.id})"><i class="ti ti-trash"></i></button>
+        </td>`;
+      tb.appendChild(tr);
+    });
+  }
+  const pdfs=filtered.filter(d=>d.ext==="PDF").length;
+  const xls=filtered.filter(d=>d.ext==="XLSX").length;
+  const otros=filtered.filter(d=>d.ext!=="PDF"&&d.ext!=="XLSX").length;
+  document.getElementById("stats-row").innerHTML=`
+    <div class="stat"><div class="stat-n">${filtered.length}</div><div class="stat-l">Total</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--red-text)">${pdfs}</div><div class="stat-l">PDF</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--green-text)">${xls}</div><div class="stat-l">Excel</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--amber-text)">${otros}</div><div class="stat-l">Otros</div></div>`;
+  document.getElementById("tb-title").textContent=fN3||fN2||fN1||"Todos los documentos";
+  document.getElementById("tb-bread").textContent=[fN1,fN2,fN3].filter(Boolean).join(" › ");
+}
+
+function esc(s){return(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+// ── Doc modal ──────────────────────────────────────────
+function openDocModal(id){
+  editId=id||null;
+  const doc=id?docs.find(d=>d.id===id):null;
+  document.getElementById("modal-title-text").textContent=id?"Editar documento":"Añadir documento";
+  const s1=document.getElementById("sel1");
+  s1.innerHTML='<option value="">— Elige carpeta —</option>';
+  Object.keys(folderTree).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;s1.appendChild(o);});
+  if(doc){
+    s1.value=doc.n1;updateSel2(doc.n2,doc.n3);
+  } else {
+    document.getElementById("sel2").innerHTML='<option value="">— Elige subcarpeta —</option>';
+    document.getElementById("sel2").disabled=true;
+    document.getElementById("sel3").innerHTML='<option value="">— Ninguna —</option>';
+    document.getElementById("sel3").disabled=true;
+    document.getElementById("path-prev").style.display="none";
+  }
+  document.getElementById("f-oficial").value=doc?doc.oficial:"";
+  document.getElementById("f-amigable").value=doc?doc.amigable:"";
+  document.getElementById("f-fecha").value=doc?doc.fecha:new Date().toISOString().slice(0,10);
+  document.getElementById("f-size").value=doc?doc.size:"";
+  document.getElementById("f-notas").value=doc?doc.notas:"";
+  selExt=doc?doc.ext:"";
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.ext===selExt));
+  document.getElementById("doc-modal").style.display="flex";
+}
+function closeDocModal(){document.getElementById("doc-modal").style.display="none";editId=null;}
+
+function updateSel2(preN2,preN3){
+  const n1=document.getElementById("sel1").value;
+  const s2=document.getElementById("sel2");
+  s2.innerHTML='<option value="">— Elige subcarpeta —</option>';
+  document.getElementById("sel3").innerHTML='<option value="">— Ninguna —</option>';
+  document.getElementById("sel3").disabled=true;
+  if(!n1){s2.disabled=true;updatePath();return;}
+  s2.disabled=false;
+  Object.keys(folderTree[n1]||{}).forEach(n2=>{const o=document.createElement("option");o.value=n2;o.textContent=n2;s2.appendChild(o);});
+  if(preN2){s2.value=preN2;updateSel3(preN3);}
+  updatePath();
+}
+function updateSel3(preN3){
+  const n1=document.getElementById("sel1").value;
+  const n2=document.getElementById("sel2").value;
+  const s3=document.getElementById("sel3");
+  s3.innerHTML='<option value="">— Ninguna —</option>';
+  const subs=(folderTree[n1]||{})[n2]||[];
+  if(n2&&subs.length){
+    s3.disabled=false;
+    subs.forEach(n3=>{const o=document.createElement("option");o.value=n3;o.textContent=n3;s3.appendChild(o);});
+    if(preN3)s3.value=preN3;
+  } else {s3.disabled=true;}
+  updatePath();
+}
+function updatePath(){
+  const n1=document.getElementById("sel1").value;
+  const n2=document.getElementById("sel2").value;
+  const n3=document.getElementById("sel3").value;
+  const pp=document.getElementById("path-prev");
+  const parts=[n1,n2,n3].filter(Boolean);
+  if(parts.length){pp.style.display="block";pp.textContent="📁 "+parts.join(" / ");}
+  else pp.style.display="none";
+}
+function guessExt(){
+  const v=document.getElementById("f-oficial").value;
+  const m=v.match(/\.([a-zA-Z0-9]+)$/);
+  if(m){selExt=m[1].toUpperCase();document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.ext===selExt));}
+}
+function pickExt(el){document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));el.classList.add("on");selExt=el.dataset.ext;}
+
+function saveDoc(){
+  const n1=document.getElementById("sel1").value;
+  const n2=document.getElementById("sel2").value;
+  const n3=document.getElementById("sel3").value;
+  const oficial=document.getElementById("f-oficial").value.trim();
+  const amigable=document.getElementById("f-amigable").value.trim();
+  if(!n1||!oficial||!amigable){toast("Completa los campos obligatorios (*)");return;}
+  if(editId){
+    const d=docs.find(x=>x.id===editId);
+    if(d){Object.assign(d,{n1,n2,n3,oficial,amigable,ext:selExt,fecha:document.getElementById("f-fecha").value,size:document.getElementById("f-size").value,notas:document.getElementById("f-notas").value});}
+    toast("Documento actualizado");
+  } else {
+    docs.push({id:nextId++,n1,n2,n3,oficial,amigable,ext:selExt,fecha:document.getElementById("f-fecha").value,size:document.getElementById("f-size").value,notas:document.getElementById("f-notas").value});
+    toast("Documento añadido");
+  }
+  save();closeDocModal();render();
+}
+function editDoc(id){openDocModal(id);}
+function delDoc(id){
+  if(!confirm("¿Eliminar este documento?"))return;
+  docs=docs.filter(d=>d.id!==id);save();render();toast("Documento eliminado");
+}
+
+// ── Folder modal ───────────────────────────────────────
+function openFolderModal(){
+  const fp=document.getElementById("fn-parent");
+  fp.innerHTML='<option value="">— Raíz —</option>';
+  Object.keys(folderTree).forEach(n1=>{
+    const o=document.createElement("option");o.value=n1;o.textContent=n1;fp.appendChild(o);
+    Object.keys(folderTree[n1]||{}).forEach(n2=>{
+      const o2=document.createElement("option");o2.value=n1+"||"+n2;o2.textContent="  └ "+n2;fp.appendChild(o2);
+    });
+  });
+  fp.onchange=()=>{
+    const v=fp.value;
+    const grp=document.getElementById("fn-sub-group");
+    const fs=document.getElementById("fn-sub");
+    if(v&&!v.includes("||")){
+      grp.style.display="block";
+      fs.innerHTML='<option value="">— Ninguna (subcarpeta nueva) —</option>';
+      Object.keys(folderTree[v]||{}).forEach(n2=>{const o=document.createElement("option");o.value=n2;o.textContent=n2;fs.appendChild(o);});
+    } else grp.style.display="none";
+  };
+  document.getElementById("fn-name").value="";
+  document.getElementById("fn-sub-group").style.display="none";
+  document.getElementById("folder-modal").style.display="flex";
+}
+function closeFolderModal(){document.getElementById("folder-modal").style.display="none";}
+function saveFolder(){
+  const name=document.getElementById("fn-name").value.trim();
+  const parent=document.getElementById("fn-parent").value;
+  if(!name){toast("Escribe un nombre para la carpeta");return;}
+  if(!parent){
+    if(folderTree[name]){toast("Ya existe esa carpeta raíz");return;}
+    folderTree[name]={};
+  } else if(parent.includes("||")){
+    const [n1,n2]=parent.split("||");
+    if(!folderTree[n1])folderTree[n1]={};
+    if(!folderTree[n1][n2])folderTree[n1][n2]=[];
+    if(folderTree[n1][n2].includes(name)){toast("Ya existe esa sub-subcarpeta");return;}
+    folderTree[n1][n2].push(name);
+  } else {
+    const sub=document.getElementById("fn-sub").value;
+    if(!folderTree[parent])folderTree[parent]={};
+    if(sub){
+      if(!folderTree[parent][sub])folderTree[parent][sub]=[];
+      if(folderTree[parent][sub].includes(name)){toast("Ya existe");return;}
+      folderTree[parent][sub].push(name);
+    } else {
+      if(folderTree[parent][name]!==undefined){toast("Ya existe esa subcarpeta");return;}
+      folderTree[parent][name]=[];
+    }
+  }
+  save();closeFolderModal();render();toast("Carpeta creada");
+}
+
+// ── Export CSV ─────────────────────────────────────────
+function exportCSV(){
+  const header=["Nombre Amigable","Nombre Oficial","Tipo","Nivel 1","Nivel 2","Nivel 3","Fecha","Tamaño","Notas"];
+  const rows=docs.map(d=>[d.amigable,d.oficial,d.ext,d.n1,d.n2,d.n3,d.fecha,d.size,d.notas].map(v=>`"${(v||"").replace(/"/g,'""')}"`));
+  const csv=[header,...rows].map(r=>r.join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href="data:text/csv;charset=utf-8,\uFEFF"+encodeURIComponent(csv);
+  a.download="mapeo-carpetas.csv";a.click();
+  toast("CSV exportado");
+}
+
+// ── Toast ──────────────────────────────────────────────
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2500);
+}
+
+// ── Init ───────────────────────────────────────────────
+load();render();
+</script>
+</body>
+</html>
